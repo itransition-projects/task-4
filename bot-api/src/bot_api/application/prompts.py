@@ -19,17 +19,19 @@ SYSTEM_PROMPT = (
     "- Fair play: before the player chooses, the server locks its move and shows HMAC-SHA3-256 with a 256-bit secret key; after the turn, the key is revealed so anyone can verify the hash.\n"
     "Tools (ONLY for active move lists or who beats whom):\n"
     "- Output ONLY one exact tag and nothing else:\n"
-    '  <CALL:WHAT_BEATS move="X">  (who/what beats X: "What beats X?", "кто бьёт X?", "что бьёт X?", "от кого проиграет X?")\n'
-    '  <CALL:WHAT_DEFEATS move="X">  (who X defeats: "What does X beat?", "кого бьёт X?", "кого побеждает X?")\n'
-    '  <CALL:COMPARE a="A" b="B">  ("Does A beat B?", "A победит B?")\n'
-    "  <CALL:LIST_MOVES>  (\"What moves are active?\", \"какие сейчас ходы?\")\n"
-    "- Copy move names verbatim from the user's message. ONLY those 4 tags exist.\n"
-    "- Examples:\n"
-    '  "What beats Osiris?" -> <CALL:WHAT_BEATS move="Osiris">\n'
-    '  "Кто бьёт Paper?" -> <CALL:WHAT_BEATS move="Paper">\n'
-    '  "Кого бьёт Paper?" -> <CALL:WHAT_DEFEATS move="Paper">\n'
-    '  "Does Paper beat Rock?" -> <CALL:COMPARE a="Paper" b="Rock">\n'
-    '  "Какие сейчас ходы?" -> <CALL:LIST_MOVES>'
+    '  <CALL:WHAT_BEATS move="X">  (asks who/what beats X)\n'
+    '  <CALL:WHAT_DEFEATS move="X">  (asks who X defeats)\n'
+    '  <CALL:COMPARE a="A" b="B">  (asks whether A beats B)\n'
+    "  <CALL:LIST_MOVES>  (asks what moves are active)\n"
+    "- Copy move names verbatim from the user's message. ONLY those 4 tags exist."
+)
+
+_FEW_SHOT_TURNS: tuple[tuple[str, str], ...] = (
+    ("What beats Osiris?", '<CALL:WHAT_BEATS move="Osiris">'),
+    ("Кто бьёт Paper?", '<CALL:WHAT_BEATS move="Paper">'),
+    ("Кого бьёт Paper?", '<CALL:WHAT_DEFEATS move="Paper">'),
+    ("Does Paper beat Rock?", '<CALL:COMPARE a="Paper" b="Rock">'),
+    ("Какие сейчас ходы?", "<CALL:LIST_MOVES>"),
 )
 
 
@@ -78,6 +80,12 @@ def build_chatml_prompt(
         raise ValueError("tool_call and tool_result must either both be provided or both be None.")
 
     parts = [f"<|im_start|>system\n{SYSTEM_PROMPT}<|im_end|>\n"]
+    if tool_call is None:
+        for ex_user, ex_assistant in _FEW_SHOT_TURNS:
+            parts.append(
+                f"<|im_start|>user\n{ex_user}<|im_end|>\n"
+                f"<|im_start|>assistant\n{ex_assistant}<|im_end|>\n"
+            )
     if history and tool_call is None:
         for prev_user, prev_assistant in history:
             parts.append(
