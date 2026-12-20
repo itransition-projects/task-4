@@ -8,7 +8,7 @@ export const botApiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 60_000,
+  timeout: 120_000,
 });
 
 export async function sendChatMessage(payload: ChatRequest): Promise<ChatResponse> {

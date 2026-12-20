@@ -57,7 +57,7 @@ export function HexChatWidget({ moves }: HexChatWidgetProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.94 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="fixed right-3 bottom-32 z-50 flex h-[min(68dvh,500px)] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-emerald-400/45 bg-[#0e0a17]/95 text-zinc-100 shadow-[0_24px_80px_rgba(0,0,0,0.88),0_0_32px_rgba(0,255,136,0.16)] backdrop-blur-xl sm:right-9 sm:bottom-40 md:right-12 md:bottom-44 md:max-w-[400px] lg:right-14 lg:bottom-48"
+            className="fixed right-3 bottom-[calc(11.5rem+env(safe-area-inset-bottom))] z-50 flex h-[min(58dvh,460px)] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-emerald-400/45 bg-[#0e0a17]/95 text-zinc-100 shadow-[0_24px_80px_rgba(0,0,0,0.88),0_0_32px_rgba(0,255,136,0.16)] backdrop-blur-xl sm:right-9 sm:bottom-40 sm:h-[min(68dvh,500px)] md:right-12 md:bottom-44 md:max-w-[400px] lg:right-14 lg:bottom-48"
           >
             <header className="flex items-center justify-between gap-2 border-b border-emerald-400/20 bg-black/55 px-3.5 py-2.5">
               <div className="flex items-center gap-2.5">

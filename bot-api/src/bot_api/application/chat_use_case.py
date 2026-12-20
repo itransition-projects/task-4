@@ -216,31 +216,19 @@ class ChatOrchestratorUseCase:
 
         call = _route_tool_call(clean_msg, valid_moves)
         if call is None:
-            p1_prompt = build_chatml_prompt(clean_msg)
-            p1_out = self._llm.generate(
-                p1_prompt,
+            prompt = build_chatml_prompt(clean_msg, history=history)
+            raw_out = self._llm.generate(
+                prompt,
                 max_new_tokens=self._max_new_tokens,
-                do_sample=False,
+                do_sample=do_sample if history else False,
+                temperature=temp,
+                top_p=0.9,
             )
-            call = self._parser.parse(p1_out)
+            call = self._parser.parse(raw_out)
             if call is None:
-                if "<CALL:" in p1_out or "<RESULT:" in p1_out:
-                    return ChatTurnResult(reply=_unknown_tag_fallback(clean_msg, p1_out, valid_moves))
-
-                if history:
-                    static_prompt = build_chatml_prompt(clean_msg, history=history)
-                    reply = self._llm.generate(
-                        static_prompt,
-                        max_new_tokens=self._max_new_tokens,
-                        do_sample=do_sample,
-                        temperature=temp,
-                        top_p=0.9,
-                    )
-                    if "<CALL:" in reply or "<RESULT:" in reply:
-                        reply = _unknown_tag_fallback(clean_msg, reply, valid_moves)
-                else:
-                    reply = p1_out
-                return ChatTurnResult(reply=reply)
+                if "<CALL:" in raw_out or "<RESULT:" in raw_out:
+                    return ChatTurnResult(reply=_unknown_tag_fallback(clean_msg, raw_out, valid_moves))
+                return ChatTurnResult(reply=raw_out)
 
         result = self._rules.execute_tool(valid_moves, call)
         reply = _format_grounded_tool_reply(

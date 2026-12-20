@@ -39,7 +39,7 @@ services:
       - LLAMACPP_URL=http://llama:8080
       - MODEL_PATH=qwen2.5-1.5b-instruct-q8_0.gguf
       - MODEL_DTYPE=Q8_0
-      - MAX_NEW_TOKENS=200
+      - MAX_NEW_TOKENS=150
       - DEFAULT_TEMPERATURE=0.55
       - CORS_ORIGINS=*
     expose:
