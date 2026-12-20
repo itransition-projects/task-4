@@ -48,8 +48,8 @@ def format_tool_fact(tool_name: str, payload: dict[str, Any]) -> str:
         if not payload.get("found"):
             avail = ", ".join(payload.get("availableMoves", []))
             return f'Move "{move}" is not in the active list. Active moves: {avail}.'
-        losers = ", ".join(payload.get("losers", []))
-        return f'Moves that "{move}" defeats: {losers}.'
+        defeated = ", ".join(payload.get("defeated", []))
+        return f'Moves that "{move}" defeats: {defeated}.'
     if tool_name == "COMPARE":
         a = payload.get("a", "")
         b = payload.get("b", "")

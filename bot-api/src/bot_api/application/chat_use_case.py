@@ -5,7 +5,6 @@ import re
 from bot_api.application.interfaces import LlmEngine, RulesPort, ToolCallParser
 from bot_api.application.prompts import (
     build_chatml_prompt,
-    build_tool_reply_prompt,
     format_tool_fact,
 )
 from bot_api.domain.entities import ChatTurnResult, ToolCall
@@ -123,6 +122,66 @@ def _unknown_tag_fallback(user_message: str, raw_output: str, moves: list[str]) 
     return f"I didn't quite catch that — rephrase or name a move explicitly. Active moves: {avail}."
 
 
+def _format_grounded_tool_reply(
+    tool_name: str,
+    payload: dict,
+    *,
+    is_ru: bool,
+) -> str:
+    if tool_name == "LIST_MOVES":
+        moves = ", ".join(payload.get("moves", []))
+        count = payload.get("count", 0)
+        wins = payload.get("winsPerMove", 0)
+        if is_ru:
+            return f"Сейчас активно {count} ходов: {moves}. Каждый ход побеждает {wins} других."
+        return f"There are {count} active moves right now: {moves}. Each move beats {wins} others."
+    if tool_name == "WHAT_BEATS":
+        move = payload.get("move", "")
+        if not payload.get("found"):
+            avail = ", ".join(payload.get("availableMoves", []))
+            return (
+                f"Хода «{move}» сейчас нет на арене. Доступны: {avail}."
+                if is_ru
+                else f'Move "{move}" is not active right now. Available: {avail}.'
+            )
+        winners = ", ".join(payload.get("winners", []))
+        if is_ru:
+            return f"Против {move} побеждают: {winners}."
+        return f"To beat {move}, pick: {winners}."
+    if tool_name == "WHAT_DEFEATS":
+        move = payload.get("move", "")
+        if not payload.get("found"):
+            avail = ", ".join(payload.get("availableMoves", []))
+            return (
+                f"Хода «{move}» сейчас нет на арене. Доступны: {avail}."
+                if is_ru
+                else f'Move "{move}" is not active right now. Available: {avail}.'
+            )
+        defeated = ", ".join(payload.get("defeated", []))
+        if is_ru:
+            return f"{move} побеждает: {defeated}."
+        return f"{move} defeats: {defeated}."
+    if tool_name == "COMPARE":
+        a = payload.get("moveA") or payload.get("a", "")
+        b = payload.get("moveB") or payload.get("b", "")
+        if not payload.get("found"):
+            avail = ", ".join(payload.get("availableMoves", []))
+            return (
+                f"Не нашёл один из ходов ({a}, {b}). Доступны: {avail}."
+                if is_ru
+                else f"Couldn't find both moves ({a}, {b}). Available: {avail}."
+            )
+        outcome = payload.get("outcome", "")
+        if outcome == "Draw":
+            return f"{a} vs {b} — ничья!" if is_ru else f"{a} vs {b} is a draw!"
+        winner = payload.get("winner", "")
+        loser = payload.get("loser", "")
+        if is_ru:
+            return f"{winner} побеждает {loser}!"
+        return f"{winner} beats {loser}!"
+    return format_tool_fact(tool_name, payload)
+
+
 class ChatOrchestratorUseCase:
     def __init__(
         self,
@@ -184,21 +243,11 @@ class ChatOrchestratorUseCase:
                 return ChatTurnResult(reply=reply)
 
         result = self._rules.execute_tool(valid_moves, call)
-        fact_text = format_tool_fact(call.name, result.payload)
-        p2_prompt = build_tool_reply_prompt(
-            clean_msg,
-            fact_text,
+        reply = _format_grounded_tool_reply(
+            call.name,
+            result.payload,
             is_ru=bool(_CYRILLIC_RE.search(clean_msg)),
         )
-        reply = self._llm.generate(
-            p2_prompt,
-            max_new_tokens=self._max_new_tokens,
-            do_sample=do_sample,
-            temperature=min(temp, 0.3),
-            top_p=0.9,
-        )
-        if "<CALL:" in reply or "<RESULT:" in reply:
-            reply = _unknown_tag_fallback(clean_msg, reply, valid_moves)
 
         return ChatTurnResult(
             reply=reply,
