@@ -17,7 +17,12 @@ from bot_api.presentation.routes import router
 
 def _build_engine(settings) -> LlmEngine:
     if settings.llm_backend == "llamacpp":
-        return LlamaCppHttpEngine(settings.llamacpp_url, model_label=settings.model_path)
+        dtype_label = settings.dtype if settings.dtype != "auto" else "Q8_0"
+        return LlamaCppHttpEngine(
+            settings.llamacpp_url,
+            model_label=settings.model_path,
+            dtype=dtype_label,
+        )
     from bot_api.infrastructure.hf_engine import HuggingFaceLlmEngine
 
     return HuggingFaceLlmEngine(

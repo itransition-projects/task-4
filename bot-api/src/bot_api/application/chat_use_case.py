@@ -8,9 +8,17 @@ from bot_api.domain.entities import ChatTurnResult
 from bot_api.domain.rules import validate_moves
 
 _CYRILLIC_RE = re.compile(r"[\u0400-\u04ff]")
+_TAG_STRIP_RE = re.compile(r"<(?:CALL|RESULT):[^>]*>")
+
+
+def _strip_tags(text: str) -> str:
+    return _TAG_STRIP_RE.sub("", text).strip()
 
 
 def _unknown_tag_fallback(user_message: str, raw_output: str, moves: list[str]) -> str:
+    cleaned = _strip_tags(raw_output)
+    if cleaned:
+        return cleaned
     is_ru = bool(_CYRILLIC_RE.search(user_message))
     upper = raw_output.upper()
     if "HMAC" in upper or "SECRET" in upper or "KEY" in upper:
@@ -25,8 +33,8 @@ def _unknown_tag_fallback(user_message: str, raw_output: str, moves: list[str]) 
         )
     avail = ", ".join(moves)
     if is_ru:
-        return f"Не совсем понял запрос по инструментам — попробуй уточнить название хода. Активные ходы: {avail}."
-    return f"I didn't quite catch that tool request — try naming a move explicitly. Active moves: {avail}."
+        return f"Не совсем понял запрос — уточни вопрос или назови ход. Активные ходы: {avail}."
+    return f"I didn't quite catch that — rephrase or name a move explicitly. Active moves: {avail}."
 
 
 class ChatOrchestratorUseCase:
@@ -102,6 +110,8 @@ class ChatOrchestratorUseCase:
             temperature=temp,
             top_p=0.9,
         )
+        if "<CALL:" in reply or "<RESULT:" in reply:
+            reply = _unknown_tag_fallback(clean_msg, reply, valid_moves)
 
         return ChatTurnResult(
             reply=reply,

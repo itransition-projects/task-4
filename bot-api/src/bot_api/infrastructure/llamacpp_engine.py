@@ -7,19 +7,24 @@ from typing import Any
 
 
 class LlamaCppHttpEngine:
-    def __init__(self, base_url: str, model_label: str = "hex03-v3-q4_k_m.gguf") -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model_label: str = "qwen2.5-1.5b-instruct-q8_0.gguf",
+        dtype: str = "Q8_0",
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self.model_path = model_label
         self.device = "cpu-llamacpp"
-        self.dtype = "Q4_K_M"
+        self.dtype = dtype
 
     def generate(
         self,
         prompt: str,
         *,
-        max_new_tokens: int = 160,
+        max_new_tokens: int = 200,
         do_sample: bool = False,
-        temperature: float = 0.25,
+        temperature: float = 0.55,
         top_p: float = 0.9,
     ) -> str:
         payload: dict[str, Any] = {
@@ -27,7 +32,7 @@ class LlamaCppHttpEngine:
             "n_predict": max_new_tokens,
             "temperature": temperature if do_sample else 0.0,
             "top_p": top_p,
-            "repeat_penalty": 1.05 if do_sample else 1.0,
+            "repeat_penalty": 1.12 if do_sample else 1.0,
             "stop": ["<|im_end|>", "<|endoftext|>"],
             "cache_prompt": True,
             "stream": False,

@@ -15,7 +15,7 @@ services:
     restart: unless-stopped
     command:
       - -m
-      - /models/hex03-v3-q4_k_m.gguf
+      - /models/qwen2.5-1.5b-instruct-q8_0.gguf
       - -c
       - "2048"
       - -t
@@ -37,9 +37,10 @@ services:
     environment:
       - LLM_BACKEND=llamacpp
       - LLAMACPP_URL=http://llama:8080
-      - MODEL_PATH=hex03-v3-q4_k_m.gguf
-      - MAX_NEW_TOKENS=160
-      - DEFAULT_TEMPERATURE=0.25
+      - MODEL_PATH=qwen2.5-1.5b-instruct-q8_0.gguf
+      - MODEL_DTYPE=Q8_0
+      - MAX_NEW_TOKENS=200
+      - DEFAULT_TEMPERATURE=0.55
       - CORS_ORIGINS=*
     expose:
       - "7860"
