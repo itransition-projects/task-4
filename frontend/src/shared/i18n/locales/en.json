@@ -1,0 +1,74 @@
+{
+  "common": {
+    "appName": "RPS: Cyber Duel",
+    "language": "Language",
+    "backToMenu": "Main Menu",
+    "loading": "Loading...",
+    "close": "Close",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "menu": {
+    "subtitle": "Non-transitive arcade duel with cryptographic fair play",
+    "start": "Start Game",
+    "starting": "Connecting...",
+    "settings": "Move Settings"
+  },
+  "game": {
+    "chooseMove": "Choose your move",
+    "hmacLabel": "HMAC-SHA3-256",
+    "playAgain": "Play Again",
+    "win": "You Win!",
+    "lose": "You Lose!",
+    "draw": "Draw!",
+    "verifyFairPlay": "Verify Fair Play",
+    "notepadCam": "Player Note"
+  },
+  "errors": {
+    "MOVES_REQUIRED": "Please provide at least 3 moves.",
+    "MOVES_ODD_COUNT_MIN_3": "Number of moves must be odd and at least 3.",
+    "MOVES_EMPTY_TITLE": "Move names cannot be empty.",
+    "MOVES_DUPLICATE_TITLE": "Move names must be unique.",
+    "ROUND_ID_REQUIRED": "Round ID is missing.",
+    "USER_MOVE_REQUIRED": "Please select a move.",
+    "ROUND_NOT_FOUND": "Round expired or not found. Starting a new round...",
+    "INVALID_MOVE": "Selected move is not valid for this round.",
+    "NETWORK_ERROR": "Cannot reach the server. Check your connection.",
+    "UNKNOWN_ERROR": "Something went wrong. Please try again."
+  },
+  "fairPlay": {
+    "title": "Fair Play Verification",
+    "subtitle": "Algorithm: HMAC-SHA3-256 (computed locally in your browser)",
+    "computerMove": "Computer Move",
+    "secretKey": "Secret Key (Hex)",
+    "originalHmac": "Original HMAC (received before your move)",
+    "calculatedHmac": "Calculated HMAC-SHA3-256",
+    "verified": "Verified! Hashes match — computer did not change its move.",
+    "mismatch": "Mismatch! The hash does not match the original HMAC.",
+    "invalidKey": "Invalid hex secret key.",
+    "resetValues": "Reset values",
+    "tryEditHint": "Tip: try editing the move or key above to see the hash break in real time."
+  },
+  "settings": {
+    "title": "Game Settings",
+    "subtitle": "Drag moves to change who beats whom. Each move beats the half before it.",
+    "addTwo": "Add 2 Moves",
+    "addOne": "+ Add 1",
+    "resetClassic": "Reset Classic",
+    "beats": "Beats:",
+    "movePlaceholder": "Move name...",
+    "countBadge": "{{count}} moves"
+  },
+  "chat": {
+    "title": "HEX-03",
+    "subtitle": "LIVE-AI Opponent & Guide",
+    "openButton": "Ask HEX-03",
+    "placeholder": "Ask about moves, rules, HMAC...",
+    "send": "Send",
+    "clear": "Clear chat",
+    "thinking": "Sparks buzzing...",
+    "welcome": "Hey challenger! Ask me who beats what, optimal strategy, HMAC fair play, or my origin story.",
+    "toolBadge": "Tool: {{tool}}",
+    "errorNetwork": "HEX-03 is offline or waking up. Please try again in a moment."
+  }
+}

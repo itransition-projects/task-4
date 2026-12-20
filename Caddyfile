@@ -1,0 +1,23 @@
+5.222.84.158.sslip.io {
+    encode gzip zstd
+
+    handle /api/game/* {
+        reverse_proxy backend:8080
+    }
+
+    handle /api/chat {
+        reverse_proxy bot-api:7860
+    }
+
+    handle /api/tools/* {
+        reverse_proxy bot-api:7860
+    }
+
+    handle /health {
+        reverse_proxy bot-api:7860
+    }
+
+    handle {
+        reverse_proxy frontend:80
+    }
+}

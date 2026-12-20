@@ -1,0 +1,43 @@
+# Exclude all Markdown documentation files as requested
+*.md
+docs/
+
+# Environments & secrets
+.env
+.env.*
+!.env.example
+
+# Node / Frontend
+node_modules/
+dist/
+
+# .NET / Backend
+bin/
+obj/
+.vs/
+*.user
+
+# Python / ML
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+wandb/
+
+# Model weights & training outputs
+bot-api/model/*
+!bot-api/model/.gitkeep
+chatbot/models/
+chatbot/outputs/
+chatbot/data/processed/*
+!chatbot/data/processed/.gitkeep
+*.safetensors
+*.gguf
+*.onnx
+*.pt
+*.pth
+
+# Logs & archives
+*.log
+*.tar.gz

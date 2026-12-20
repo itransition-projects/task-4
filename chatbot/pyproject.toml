@@ -1,0 +1,41 @@
+[project]
+name = "hex03-chatbot"
+version = "0.1.0"
+description = "HEX-03 (LIVE-AI) LoRA-tuned Qwen2.5-1.5B-Instruct chatbot for RPS: Cyber Duel (Task #4)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.9.0",
+    "httpx>=0.27.0",
+    "python-dotenv>=1.0.1",
+]
+
+[dependency-groups]
+train = [
+    "torch>=2.6.0",
+    "transformers>=4.45.0",
+    "datasets>=3.0.0",
+    "peft>=0.13.0",
+    "accelerate>=1.0.0",
+    "trl>=0.11.0",
+    "bitsandbytes>=0.44.0",
+    "safetensors>=0.4.5",
+    "huggingface-hub>=0.25.0",
+    "sentencepiece>=0.2.0",
+]
+
+[tool.uv]
+package = false
+default-groups = ["train"]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+]

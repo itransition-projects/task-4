@@ -1,0 +1,5 @@
+**/bin/
+**/obj/
+.vs/
+Task4.Tests/
+*.user

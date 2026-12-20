@@ -1,0 +1,60 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+    expose:
+      - "8080"
+
+  bot-api:
+    build:
+      context: ./bot-api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - MODEL_PATH=/app/model/hex03-qwen2.5-1.5b-v3
+      - MODEL_DEVICE=cpu
+      - MODEL_DTYPE=bfloat16
+      - OMP_NUM_THREADS=2
+      - MKL_NUM_THREADS=2
+      - MAX_NEW_TOKENS=160
+      - DEFAULT_TEMPERATURE=0.25
+      - CORS_ORIGINS=*
+    volumes:
+      - ./bot-api/model:/app/model:ro
+    expose:
+      - "7860"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
+        VITE_BOT_API_URL: ""
+    restart: unless-stopped
+    expose:
+      - "80"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+      - bot-api
+
+volumes:
+  caddy_data:
+  caddy_config:
