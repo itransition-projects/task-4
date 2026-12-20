@@ -10,24 +10,41 @@ services:
     expose:
       - "8080"
 
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    command:
+      - -m
+      - /models/hex03-v3-q4_k_m.gguf
+      - -c
+      - "2048"
+      - -t
+      - "2"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+    volumes:
+      - ./bot-api/model:/models:ro
+    expose:
+      - "8080"
+
   bot-api:
     build:
       context: ./bot-api
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      - MODEL_PATH=/app/model/hex03-qwen2.5-1.5b-v3
-      - MODEL_DEVICE=cpu
-      - MODEL_DTYPE=bfloat16
-      - OMP_NUM_THREADS=2
-      - MKL_NUM_THREADS=2
+      - LLM_BACKEND=llamacpp
+      - LLAMACPP_URL=http://llama:8080
+      - MODEL_PATH=hex03-v3-q4_k_m.gguf
       - MAX_NEW_TOKENS=160
       - DEFAULT_TEMPERATURE=0.25
       - CORS_ORIGINS=*
-    volumes:
-      - ./bot-api/model:/app/model:ro
     expose:
       - "7860"
+    depends_on:
+      - llama
 
   frontend:
     build:

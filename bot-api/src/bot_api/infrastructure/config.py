@@ -14,6 +14,8 @@ DEFAULT_MODEL_PATH = PROJECT_ROOT / "model" / "hex03-qwen2.5-1.5b-v3"
 
 @dataclass(frozen=True)
 class Settings:
+    llm_backend: str
+    llamacpp_url: str
     model_path: str
     device: str
     dtype: str
@@ -28,6 +30,8 @@ def load_settings() -> Settings:
     raw_origins = os.getenv("CORS_ORIGINS", "*")
     origins = [o.strip() for o in raw_origins.split(",") if o.strip()] or ["*"]
     return Settings(
+        llm_backend=os.getenv("LLM_BACKEND", "hf").strip().lower(),
+        llamacpp_url=os.getenv("LLAMACPP_URL", "http://llama:8080"),
         model_path=os.getenv("MODEL_PATH", str(DEFAULT_MODEL_PATH)),
         device=os.getenv("MODEL_DEVICE", "auto"),
         dtype=os.getenv("MODEL_DTYPE", "auto"),

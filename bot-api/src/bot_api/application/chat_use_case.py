@@ -73,7 +73,7 @@ class ChatOrchestratorUseCase:
             if "<CALL:" in p1_out or "<RESULT:" in p1_out:
                 return ChatTurnResult(reply=_unknown_tag_fallback(clean_msg, p1_out, valid_moves))
 
-            if history or do_sample:
+            if history:
                 static_prompt = build_chatml_prompt(clean_msg, history=history)
                 reply = self._llm.generate(
                     static_prompt,

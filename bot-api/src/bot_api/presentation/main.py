@@ -7,11 +7,24 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from bot_api.application.chat_use_case import ChatOrchestratorUseCase
+from bot_api.application.interfaces import LlmEngine
 from bot_api.domain.rules import GameRulesService
 from bot_api.infrastructure.config import load_settings
-from bot_api.infrastructure.hf_engine import HuggingFaceLlmEngine
+from bot_api.infrastructure.llamacpp_engine import LlamaCppHttpEngine
 from bot_api.infrastructure.tag_parser import RegexToolCallParser
 from bot_api.presentation.routes import router
+
+
+def _build_engine(settings) -> LlmEngine:
+    if settings.llm_backend == "llamacpp":
+        return LlamaCppHttpEngine(settings.llamacpp_url, model_label=settings.model_path)
+    from bot_api.infrastructure.hf_engine import HuggingFaceLlmEngine
+
+    return HuggingFaceLlmEngine(
+        settings.model_path,
+        device=settings.device,
+        dtype=settings.dtype,
+    )
 
 
 def create_app() -> FastAPI:
@@ -19,11 +32,7 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = HuggingFaceLlmEngine(
-            settings.model_path,
-            device=settings.device,
-            dtype=settings.dtype,
-        )
+        engine = _build_engine(settings)
         rules = GameRulesService()
         parser = RegexToolCallParser()
         app.state.settings = settings
