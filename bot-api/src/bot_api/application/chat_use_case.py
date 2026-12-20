@@ -3,7 +3,11 @@ from __future__ import annotations
 import re
 
 from bot_api.application.interfaces import LlmEngine, RulesPort, ToolCallParser
-from bot_api.application.prompts import build_chatml_prompt
+from bot_api.application.prompts import (
+    build_chatml_prompt,
+    build_tool_reply_prompt,
+    format_tool_fact,
+)
 from bot_api.domain.entities import ChatTurnResult
 from bot_api.domain.rules import validate_moves
 
@@ -97,17 +101,17 @@ class ChatOrchestratorUseCase:
             return ChatTurnResult(reply=reply)
 
         result = self._rules.execute_tool(valid_moves, call)
-
-        p2_prompt = build_chatml_prompt(
+        fact_text = format_tool_fact(call.name, result.payload)
+        p2_prompt = build_tool_reply_prompt(
             clean_msg,
-            tool_call=call.raw_tag,
-            tool_result=result.raw_tag,
+            fact_text,
+            is_ru=bool(_CYRILLIC_RE.search(clean_msg)),
         )
         reply = self._llm.generate(
             p2_prompt,
             max_new_tokens=self._max_new_tokens,
             do_sample=do_sample,
-            temperature=temp,
+            temperature=min(temp, 0.3),
             top_p=0.9,
         )
         if "<CALL:" in reply or "<RESULT:" in reply:
