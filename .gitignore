@@ -1,6 +1,6 @@
 # Exclude Markdown documentation files except root README.md
 *.md
-!README.md
+!/README.md
 docs/
 
 # Exclude local ML training workspace from GitHub
