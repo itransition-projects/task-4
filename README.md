@@ -85,11 +85,3 @@ Because the Hetzner `CX23` server is CPU-only (no GPU, no hardware `bf16`), prod
   uv sync
   uv run uvicorn bot_api.presentation.main:app --host 0.0.0.0 --port 7860
   ```
-
----
-
-## Author
-
-- **Zhanserik Saidanuly Suleimenov** (Сулейменов Жансерик Сайданулы)
-- Final-year Software Developer student, Abylkas Saginov Karaganda Technical University (Karaganda, Kazakhstan)
-- Email: `janserik405@outlook.com`
