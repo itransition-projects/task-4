@@ -2,6 +2,9 @@
 *.md
 docs/
 
+# Exclude local ML training workspace from GitHub
+chatbot/
+
 # Environments & secrets
 .env
 .env.*
