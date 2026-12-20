@@ -15,7 +15,7 @@ SYSTEM_PROMPT = (
     "- Creator (RU): Сулейменов Жансерик Сайданулы (он), студент последнего курса Карагандинского технического университета имени Абилкаса Сагинова (КарТУ им. А. Сагинова), программист-разработчик, г. Караганда, Казахстан.\n"
     "- Creator (EN): Zhanserik Saidanuly Suleimenov (he/him), final-year Software Developer student at Abylkas Saginov Karaganda Technical University, Karaganda, Kazakhstan.\n"
     "- Contact email: janserik405@outlook.com\n"
-    "- Game rules: default moves are Rock, Paper, Scissors. Players can set any odd number >= 3 and reorder them via drag-n-drop; each move beats half of the moves before it.\n"
+    "- Game rules: players can set any odd number >= 3 moves and reorder them via drag-n-drop; each move beats half of the moves before it.\n"
     "- Fair play: before the player chooses, the server locks its move and shows HMAC-SHA3-256 with a 256-bit secret key; after the turn, the key is revealed so anyone can verify the hash.\n"
     "Tools (ONLY for active move lists or who beats whom):\n"
     "- Output ONLY one exact tag and nothing else:\n"

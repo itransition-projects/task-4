@@ -8,11 +8,93 @@ from bot_api.application.prompts import (
     build_tool_reply_prompt,
     format_tool_fact,
 )
-from bot_api.domain.entities import ChatTurnResult
+from bot_api.domain.entities import ChatTurnResult, ToolCall
 from bot_api.domain.rules import validate_moves
 
 _CYRILLIC_RE = re.compile(r"[\u0400-\u04ff]")
 _TAG_STRIP_RE = re.compile(r"<(?:CALL|RESULT):[^>]*>")
+
+_LIST_MOVES_RE = re.compile(
+    r"(?:доступн\w*|активн\w*|текущ\w*|какие|покажи|список|all|active|available|current|list|show).{0,25}(?:ход|moves?)"
+    r"|(?:ход\w*|moves?).{0,25}(?:доступн\w*|активн\w*|текущ\w*|есть|список|available|active|current|list)",
+    re.IGNORECASE,
+)
+_RU_WHO_BEATS_RE = re.compile(
+    r"(?:кто|что|какой\s+ход|какие\s+ходы)\s+(?:бь[её]т|побежда\w*|выигрыва\w*|сильне\w*|контрит)\s+([^\s?!.,;:]+)",
+    re.IGNORECASE,
+)
+_RU_LOSE_TO_RE = re.compile(
+    r"(?:от\s+кого|кому)\s+(?:проигра\w*|уступа\w*)\s+([^\s?!.,;:]+)",
+    re.IGNORECASE,
+)
+_RU_WHAT_DEFEATS_RE = re.compile(
+    r"(?:кого|что)\s+(?:бь[её]т|побежда\w*|выигрыва\w*|контрит)\s+([^\s?!.,;:]+)",
+    re.IGNORECASE,
+)
+_EN_WHO_BEATS_RE = re.compile(
+    r"(?:what|who|which\s+move)\s+(?:beats?|wins?\s+against|defeats?|counters?)\s+([^\s?!.,;:]+)",
+    re.IGNORECASE,
+)
+_EN_WHAT_DEFEATS_RE = re.compile(
+    r"(?:what|who)\s+does\s+([^\s?!.,;:]+)\s+(?:beat|win\s+against|defeat|counter)",
+    re.IGNORECASE,
+)
+_EN_COMPARE_RE = re.compile(
+    r"(?:does|can|will)\s+([^\s?!.,;:]+)\s+(?:beat|defeat|win\s+against)\s+([^\s?!.,;:]+)",
+    re.IGNORECASE,
+)
+_RU_COMPARE_RE = re.compile(
+    r"([^\s?!.,;:]+)\s+(?:побед\w*|бь[её]т|выигра\w*)\s+([^\s?!.,;:]+)",
+    re.IGNORECASE,
+)
+
+
+def _match_known_move(token: str, moves: list[str]) -> str | None:
+    low = token.strip("\"'«»`()").lower()
+    for m in moves:
+        if m.lower() == low:
+            return m
+    return None
+
+
+def _route_tool_call(message: str, moves: list[str]) -> ToolCall | None:
+    m_cmp = _EN_COMPARE_RE.search(message)
+    if m_cmp:
+        a = _match_known_move(m_cmp.group(1), moves) or m_cmp.group(1).strip("\"'«»`()")
+        b = _match_known_move(m_cmp.group(2), moves) or m_cmp.group(2).strip("\"'«»`()")
+        return ToolCall(name="COMPARE", raw_tag=f'<CALL:COMPARE a="{a}" b="{b}">', args={"a": a, "b": b})
+
+    m_en_def = _EN_WHAT_DEFEATS_RE.search(message)
+    if m_en_def:
+        mv = _match_known_move(m_en_def.group(1), moves) or m_en_def.group(1).strip("\"'«»`()")
+        return ToolCall(name="WHAT_DEFEATS", raw_tag=f'<CALL:WHAT_DEFEATS move="{mv}">', args={"move": mv})
+
+    m_en_beat = _EN_WHO_BEATS_RE.search(message)
+    if m_en_beat:
+        mv = _match_known_move(m_en_beat.group(1), moves) or m_en_beat.group(1).strip("\"'«»`()")
+        return ToolCall(name="WHAT_BEATS", raw_tag=f'<CALL:WHAT_BEATS move="{mv}">', args={"move": mv})
+
+    m_ru_def = _RU_WHAT_DEFEATS_RE.search(message)
+    if m_ru_def:
+        mv = _match_known_move(m_ru_def.group(1), moves) or m_ru_def.group(1).strip("\"'«»`()")
+        return ToolCall(name="WHAT_DEFEATS", raw_tag=f'<CALL:WHAT_DEFEATS move="{mv}">', args={"move": mv})
+
+    m_ru_beat = _RU_WHO_BEATS_RE.search(message) or _RU_LOSE_TO_RE.search(message)
+    if m_ru_beat:
+        mv = _match_known_move(m_ru_beat.group(1), moves) or m_ru_beat.group(1).strip("\"'«»`()")
+        return ToolCall(name="WHAT_BEATS", raw_tag=f'<CALL:WHAT_BEATS move="{mv}">', args={"move": mv})
+
+    m_ru_cmp = _RU_COMPARE_RE.search(message)
+    if m_ru_cmp:
+        a = _match_known_move(m_ru_cmp.group(1), moves)
+        b = _match_known_move(m_ru_cmp.group(2), moves)
+        if a and b:
+            return ToolCall(name="COMPARE", raw_tag=f'<CALL:COMPARE a="{a}" b="{b}">', args={"a": a, "b": b})
+
+    if _LIST_MOVES_RE.search(message):
+        return ToolCall(name="LIST_MOVES", raw_tag="<CALL:LIST_MOVES>", args={})
+
+    return None
 
 
 def _strip_tags(text: str) -> str:
@@ -73,32 +155,33 @@ class ChatOrchestratorUseCase:
         temp = self._default_temperature if temperature is None else temperature
         do_sample = temp > 0.0
 
-        p1_prompt = build_chatml_prompt(clean_msg)
-        p1_out = self._llm.generate(
-            p1_prompt,
-            max_new_tokens=self._max_new_tokens,
-            do_sample=False,
-        )
-
-        call = self._parser.parse(p1_out)
+        call = _route_tool_call(clean_msg, valid_moves)
         if call is None:
-            if "<CALL:" in p1_out or "<RESULT:" in p1_out:
-                return ChatTurnResult(reply=_unknown_tag_fallback(clean_msg, p1_out, valid_moves))
+            p1_prompt = build_chatml_prompt(clean_msg)
+            p1_out = self._llm.generate(
+                p1_prompt,
+                max_new_tokens=self._max_new_tokens,
+                do_sample=False,
+            )
+            call = self._parser.parse(p1_out)
+            if call is None:
+                if "<CALL:" in p1_out or "<RESULT:" in p1_out:
+                    return ChatTurnResult(reply=_unknown_tag_fallback(clean_msg, p1_out, valid_moves))
 
-            if history:
-                static_prompt = build_chatml_prompt(clean_msg, history=history)
-                reply = self._llm.generate(
-                    static_prompt,
-                    max_new_tokens=self._max_new_tokens,
-                    do_sample=do_sample,
-                    temperature=temp,
-                    top_p=0.9,
-                )
-                if "<CALL:" in reply or "<RESULT:" in reply:
-                    reply = _unknown_tag_fallback(clean_msg, reply, valid_moves)
-            else:
-                reply = p1_out
-            return ChatTurnResult(reply=reply)
+                if history:
+                    static_prompt = build_chatml_prompt(clean_msg, history=history)
+                    reply = self._llm.generate(
+                        static_prompt,
+                        max_new_tokens=self._max_new_tokens,
+                        do_sample=do_sample,
+                        temperature=temp,
+                        top_p=0.9,
+                    )
+                    if "<CALL:" in reply or "<RESULT:" in reply:
+                        reply = _unknown_tag_fallback(clean_msg, reply, valid_moves)
+                else:
+                    reply = p1_out
+                return ChatTurnResult(reply=reply)
 
         result = self._rules.execute_tool(valid_moves, call)
         fact_text = format_tool_fact(call.name, result.payload)
